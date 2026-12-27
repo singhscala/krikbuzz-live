@@ -12,6 +12,7 @@ import com.krikbuzz.repository.InningsRepository;
 import com.krikbuzz.repository.MatchRepository;
 import com.krikbuzz.service.AskService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +28,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AskServiceImpl implements AskService {
 
     private final GeminiConfig geminiConfig;
@@ -182,6 +184,9 @@ public class AskServiceImpl implements AskService {
             return new AskResponse(request.getQuestion(), answer);
 
         } catch (WebClientResponseException | WebClientRequestException ex) {
+
+            log.error("Gemini AI Assistant failed: {}", ex.getMessage(), ex);
+
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
                     "AI service is temporarily unavailable. Please try again."
