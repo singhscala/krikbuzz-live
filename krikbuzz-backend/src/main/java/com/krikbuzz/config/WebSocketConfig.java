@@ -21,7 +21,7 @@ public class WebSocketConfig implements WebSocketConfigurer {
         registry.addHandler(matchWebSocketHandler, "/ws")
                 .setAllowedOrigins(
                         "http://localhost:5173",
-                        "https://krikbuzz-live-sigma-azure.vercel.app"
+                        "https://krikbuzz-live-p503m6h72-prachi-si-ngh.vercel.app"
                 );
     }
 }
