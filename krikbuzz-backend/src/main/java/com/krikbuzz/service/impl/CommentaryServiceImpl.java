@@ -39,6 +39,12 @@ public class CommentaryServiceImpl implements CommentaryService {
                     .findByMatchIdAndSeq(matchId, ballResponse.getSeq())
                     .orElseThrow(() -> new RuntimeException("Ball not found"));
 
+            if (!ball.isWicket()
+                    && ball.getBatterRuns() != 4
+                    && ball.getBatterRuns() != 6) {
+                return;
+            }
+
             if (commentaryRepository.findByBallId(ball.getId()).isPresent()) {
                 return;
             }
