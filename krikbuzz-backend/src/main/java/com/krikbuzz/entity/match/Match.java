@@ -29,6 +29,9 @@ public class Match {
     @Column(nullable = false)
     private MatchStatus status;
 
+    @Column(nullable = false)
+    private Integer currentCycle = 1;
+
     private Integer currentInnings;
 
     private LocalDateTime createdAt;

@@ -7,9 +7,19 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
-@Table(name = "innings",
-        uniqueConstraints = {@UniqueConstraint(
-                        columnNames = {"match_id", "innings_number"})})
+@Table(
+        name = "innings",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_match_cycle_innings",
+                        columnNames = {
+                                "match_id",
+                                "cycle_number",
+                                "innings_number"
+                        }
+                )
+        }
+)
 @Entity
 @Setter
 @Getter
@@ -28,6 +38,9 @@ public class Innings {
 
     @Column(nullable = false)
     private String battingTeam;
+
+    @Column(nullable = false)
+    private Integer cycleNumber = 1;
 
     @Column(nullable = false)
     private String bowlingTeam;

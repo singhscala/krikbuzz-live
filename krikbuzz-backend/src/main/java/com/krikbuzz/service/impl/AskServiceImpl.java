@@ -45,16 +45,29 @@ public class AskServiceImpl implements AskService {
                         HttpStatus.NOT_FOUND, "Match not found"
                 ));
 
+        Integer currentCycle = match.getCurrentCycle() == null
+                ? 1 : match.getCurrentCycle();
+
         List<Innings> innings =
-                inningsRepository.findByMatchIdOrderByInningsNumberAsc(matchId);
+                inningsRepository.findByMatchIdAndCycleNumberOrderByInningsNumberAsc(
+                        matchId, currentCycle
+                );
 
         List<Ball> balls =
-                ballRepository.findByMatchIdOrderBySeqAsc(matchId);
+                ballRepository.findByMatchIdOrderBySeqAsc(matchId)
+                        .stream()
+                        .filter(ball -> ball.getInnings().getCycleNumber()
+                                .equals(currentCycle))
+                        .toList();
 
         StringBuilder matchData = new StringBuilder();
 
         matchData.append("MATCH: ")
                 .append(match.getName())
+                .append("\n");
+
+        matchData.append("CURRENT CYCLE: ")
+                .append(currentCycle)
                 .append("\n");
 
         matchData.append("CURRENT INNINGS: ")
@@ -122,6 +135,9 @@ public class AskServiceImpl implements AskService {
                    "I don't have enough match data to answer that."
                 6. Keep answers concise, clear and conversational.
                 7. Mention the innings or team when needed to avoid ambiguity.
+                8. Only answer using the CURRENT CYCLE provided in match data.
+                9. Never mix scores or deliveries from previous cycles.
+                10. Treat each cycle as a separate match cycle.
 
                 MATCH DATA:
                 %s

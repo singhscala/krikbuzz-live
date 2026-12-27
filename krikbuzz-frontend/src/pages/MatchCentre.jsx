@@ -30,10 +30,11 @@ function MatchCentre() {
   const lastSeqRef = useRef(0);
 
   const groupedOvers = balls.reduce((groups, ball) => {
-    const key = `${ball.inningsNumber}-${ball.overNumber}`;
+    const key = `${ball.cycleNumber}-${ball.inningsNumber}-${ball.overNumber}`;
 
     if (!groups[key]) {
       groups[key] = {
+        cycleNumber: ball.cycleNumber,
         inningsNumber: ball.inningsNumber,
         overNumber: ball.overNumber,
         balls: [],
@@ -45,7 +46,14 @@ function MatchCentre() {
   }, {});
 
   const overs = Object.values(groupedOvers).sort(
-    (a, b) => a.inningsNumber - b.inningsNumber || a.overNumber - b.overNumber,
+    (a, b) =>
+      a.cycleNumber - b.cycleNumber ||
+      a.inningsNumber - b.inningsNumber ||
+      a.overNumber - b.overNumber,
+  );
+
+  const currentCycleOvers = overs.filter(
+    (over) => Number(over.cycleNumber) === Number(score?.currentCycle),
   );
 
   const handleAsk = async (e) => {
@@ -131,8 +139,10 @@ function MatchCentre() {
     const connectWebSocket = () => {
       if (cancelled) return;
 
+      const wsUrl = import.meta.env.VITE_WS_URL || "ws://localhost:8080/ws";
+
       socket = new WebSocket(
-        `ws://localhost:8080/ws?matchId=${matchId}&since=${lastSeqRef.current}`,
+        `${wsUrl}?matchId=${matchId}&since=${lastSeqRef.current}`,
       );
 
       socket.onopen = () => {
@@ -357,18 +367,20 @@ function MatchCentre() {
           <section className="section over-section">
             <div className="details-heading">
               <h2 className="section-title">Over-by-Over</h2>
-              <span className="commentary-count">{overs.length} overs</span>
+              <span className="commentary-count">
+                {currentCycleOvers.length} overs
+              </span>
             </div>
 
-            {overs.length === 0 ? (
+            {currentCycleOvers.length === 0 ? (
               <p className="empty-message">No deliveries yet.</p>
             ) : (
               <div className="over-list">
-                {overs
+                {currentCycleOvers
                   .slice()
                   .reverse()
                   .map((over) => {
-                    const key = `${over.inningsNumber}-${over.overNumber}`;
+                    const key = `${over.cycleNumber}-${over.inningsNumber}-${over.overNumber}`;
                     const isExpanded = expandedOver === key;
                     const totalRuns = over.balls.reduce(
                       (sum, ball) => sum + ball.totalRuns,
@@ -384,8 +396,8 @@ function MatchCentre() {
                           }
                         >
                           <strong>
-                            Innings {over.inningsNumber} · Over{" "}
-                            {over.overNumber}
+                            Cycle {over.cycleNumber} · Innings{" "}
+                            {over.inningsNumber} · Over {over.overNumber}
                           </strong>
 
                           <span className="over-summary">

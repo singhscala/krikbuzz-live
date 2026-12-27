@@ -1,3 +1,4 @@
+
 package com.krikbuzz.config;
 
 import com.krikbuzz.entity.ai.MatchSequence;
@@ -34,33 +35,72 @@ public class DemoDataInitializer implements CommandLineRunner {
                     newMatch.setTeam2("Australia");
                     newMatch.setStatus(MatchStatus.LIVE);
                     newMatch.setCurrentInnings(1);
-
+                    newMatch.setCurrentCycle(1);
                     return matchRepository.save(newMatch);
                 });
 
-        if (inningsRepository.findByMatchIdAndInningsNumber(
-                "demo", 1).isEmpty()) {
-
-            Innings innings = new Innings();
-            innings.setMatch(match);
-            innings.setInningsNumber(1);
-            innings.setBattingTeam(match.getTeam1());
-            innings.setBowlingTeam(match.getTeam2());
-            innings.setTotalRuns(0);
-            innings.setWickets(0);
-            innings.setLegalBalls(0);
-            innings.setStatus(InningsStatus.IN_PROGRESS);
-
-            inningsRepository.save(innings);
+        if (match.getCurrentCycle() == null) {
+            match.setCurrentCycle(1);
         }
 
-        if (!matchSequenceRepository.existsById("demo")) {
+        if (match.getCurrentInnings() == null) {
+            match.setCurrentInnings(1);
+        }
 
+        // If the demo completed before restart, begin a fresh cycle.
+        if (match.getStatus() == MatchStatus.COMPLETED) {
+            match.setCurrentCycle(match.getCurrentCycle() + 1);
+            match.setCurrentInnings(1);
+            match.setStatus(MatchStatus.LIVE);
+        }
+
+        Integer cycle = match.getCurrentCycle();
+
+        if (inningsRepository.findByMatchIdAndCycleNumberAndInningsNumber(
+                "demo", cycle, 1).isEmpty()) {
+
+            createInnings(match, cycle, 1,
+                    match.getTeam1(), match.getTeam2(),
+                    InningsStatus.IN_PROGRESS);
+        }
+
+        if (inningsRepository.findByMatchIdAndCycleNumberAndInningsNumber(
+                "demo", cycle, 2).isEmpty()) {
+
+            createInnings(match, cycle, 2,
+                    match.getTeam2(), match.getTeam1(),
+                    InningsStatus.NOT_STARTED);
+        }
+
+        matchRepository.save(match);
+
+        if (!matchSequenceRepository.existsById("demo")) {
             MatchSequence sequence = new MatchSequence();
             sequence.setMatchId("demo");
             sequence.setLastSequence(0L);
-
             matchSequenceRepository.save(sequence);
         }
+    }
+
+    private void createInnings(
+            Match match,
+            Integer cycle,
+            Integer number,
+            String battingTeam,
+            String bowlingTeam,
+            InningsStatus status) {
+
+        Innings innings = new Innings();
+        innings.setMatch(match);
+        innings.setCycleNumber(cycle);
+        innings.setInningsNumber(number);
+        innings.setBattingTeam(battingTeam);
+        innings.setBowlingTeam(bowlingTeam);
+        innings.setTotalRuns(0);
+        innings.setWickets(0);
+        innings.setLegalBalls(0);
+        innings.setStatus(status);
+
+        inningsRepository.save(innings);
     }
 }

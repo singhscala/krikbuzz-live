@@ -1,10 +1,13 @@
+
 package com.krikbuzz.service.impl;
 
 import com.krikbuzz.dto.ball.BallRequest;
 import com.krikbuzz.entity.ball.ExtraType;
 import com.krikbuzz.entity.ball.WicketType;
 import com.krikbuzz.entity.innings.Innings;
+import com.krikbuzz.entity.innings.InningsStatus;
 import com.krikbuzz.entity.match.Match;
+import com.krikbuzz.entity.match.MatchStatus;
 import com.krikbuzz.repository.InningsRepository;
 import com.krikbuzz.repository.MatchRepository;
 import com.krikbuzz.service.BallService;
@@ -26,38 +29,60 @@ public class MatchSimulatorServiceImpl implements MatchSimulatorService {
     private final InningsRepository inningsRepository;
 
     private final Random random = new Random();
-
     private final Set<String> activeMatches =
             ConcurrentHashMap.newKeySet();
 
     @Override
     public void startSimulation(String matchId) {
+
+        Match match = matchRepository.findById(matchId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Match not found"));
+
+        if (match.getStatus() == MatchStatus.COMPLETED) {
+            throw new IllegalStateException("Match is already completed");
+        }
+
         activeMatches.add(matchId);
+        System.out.println("Simulation started: " + matchId);
     }
 
     @Scheduled(fixedDelay = 3000)
     public void simulateBall() {
 
         for (String matchId : activeMatches) {
-
             try {
                 Match match = matchRepository.findById(matchId)
                         .orElseThrow(() ->
                                 new IllegalArgumentException("Match not found"));
 
+                if (match.getStatus() == MatchStatus.COMPLETED) {
+                    activeMatches.remove(matchId);
+                    System.out.println("Simulation stopped: " + matchId);
+                    continue;
+                }
+
                 if (match.getCurrentInnings() == null) {
                     continue;
                 }
 
+
+                Integer cycle = match.getCurrentCycle() == null
+                        ? 1 : match.getCurrentCycle();
+
                 Innings innings = inningsRepository
-                        .findByMatchIdAndInningsNumber(
+                        .findByMatchIdAndCycleNumberAndInningsNumber(
                                 matchId,
+                                cycle,
                                 match.getCurrentInnings()
                         )
                         .orElseThrow(() ->
-                                new IllegalStateException("Innings not found"));
+                                new IllegalStateException(
+                                        "Innings not found for cycle " + cycle
+                                ));
 
-                if (!innings.getStatus().name().equals("IN_PROGRESS")) {
+
+                if (innings.getStatus() != InningsStatus.IN_PROGRESS) {
                     continue;
                 }
 

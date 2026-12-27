@@ -1,4 +1,3 @@
-
 package com.krikbuzz.dto.match;
 
 import lombok.AllArgsConstructor;
@@ -11,7 +10,9 @@ import java.util.List;
 public class ScoreboardResponse {
 
     private String matchId;
+    private Integer currentCycle;
     private Integer inningsNumber;
+
     private String battingTeam;
     private String bowlingTeam;
 

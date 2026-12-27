@@ -55,9 +55,14 @@ public class PredictionServiceImpl implements PredictionService {
             );
         }
 
+        Integer cycle = match.getCurrentCycle() == null
+                ? 1 : match.getCurrentCycle();
+
         Innings innings = inningsRepository
-                .findByMatchIdAndInningsNumber(
-                        matchId, request.getInnings()
+                .findByMatchIdAndCycleNumberAndInningsNumber(
+                        matchId,
+                        cycle,
+                        request.getInnings()
                 )
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Innings not found"

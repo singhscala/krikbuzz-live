@@ -22,6 +22,7 @@ public class ScoreboardServiceImpl implements ScoreboardService {
     private final MatchRepository matchRepository;
     private final InningsRepository inningsRepository;
 
+
     @Override
     @Transactional(readOnly = true)
     public ScoreboardResponse getScoreboard(String matchId) {
@@ -31,25 +32,32 @@ public class ScoreboardServiceImpl implements ScoreboardService {
                         HttpStatus.NOT_FOUND, "Match not found"
                 ));
 
-        List<Innings> allInnings =
-                inningsRepository.findByMatchIdOrderByInningsNumberAsc(matchId);
+        Integer currentCycle = match.getCurrentCycle() == null
+                ? 1 : match.getCurrentCycle();
 
-        Innings currentInnings = allInnings.stream()
+        List<Innings> currentCycleInnings =
+                inningsRepository.findByMatchIdAndCycleNumberOrderByInningsNumberAsc(
+                        matchId, currentCycle
+                );
+
+        Innings currentInnings = currentCycleInnings.stream()
                 .filter(i -> i.getInningsNumber()
                         .equals(match.getCurrentInnings()))
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Inning not found"
+                        HttpStatus.NOT_FOUND, "Current innings not found"
                 ));
 
-        List<InningsScoreResponse> inningsScores = allInnings.stream()
-                .map(this::mapInnings)
-                .toList();
+        List<InningsScoreResponse> inningsScores =
+                currentCycleInnings.stream()
+                        .map(this::mapInnings)
+                        .toList();
 
         InningsScoreResponse current = mapInnings(currentInnings);
 
         return new ScoreboardResponse(
                 match.getId(),
+                currentCycle,
                 current.getInningsNumber(),
                 current.getBattingTeam(),
                 current.getBowlingTeam(),

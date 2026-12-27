@@ -1,3 +1,4 @@
+
 package com.krikbuzz.dto.ball;
 
 import lombok.AllArgsConstructor;
@@ -8,6 +9,7 @@ import lombok.Getter;
 public class BallResponse {
 
     private Long seq;
+    private Integer cycleNumber;
     private Integer inningsNumber;
     private Integer overNumber;
     private Integer ballNumber;
